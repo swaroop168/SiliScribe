@@ -58,6 +58,7 @@ Configuration
 You can customize behavior directly at the top of app.py:
 
 Setting	Default	Description
+
 TRIGGER_KEY
 	keyboard.Key.alt_r	Push-to-talk hotkey (Right Option by default)
 WHISPER_MODEL
