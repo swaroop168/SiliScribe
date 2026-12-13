@@ -64,6 +64,7 @@ Because SiliScribe listens for a global hotkey, captures audio, and pastes text 
 1. Microphone — to record voice input while holding the hotkey.
 2. Input Monitoring — to detect the global Right Option (⌥) key press and release.
 3. Accessibility — to paste the transcribed text into the active window via System Events.
+(Note : On Golden Gate Accessibility option is renamed as "Device Control and Data Access")
 
 ⚙️ Configuration
 
