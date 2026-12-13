@@ -2,9 +2,9 @@
 
 A 100% private, on-device voice dictation utility for macOS Apple Silicon. Powered by Apple MLX-Whisper and Ollama, SiliScribe gives you push-to-talk speech-to-text, intelligent filler removal, and app-aware formatting—with zero cloud dependencies and zero API costs.
 
-![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-black?logo=apple)(https://apple.com/os/macos/)
-![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)(https://python.org/)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-black?logo=apple)](https://apple.com/os/macos/)
+[![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)](https://python.org/)
+[![License](https://img.shields.io/badge/License-MIT-green)](license)
 
 ## ✨ Features
 
