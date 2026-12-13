@@ -38,7 +38,7 @@ brew services start ollama
 ollama pull qwen2.5:7b
 ````
 
-###2. Clone the Repository & Install Dependencies
+### 2. Clone the Repository & Install Dependencies
 
 ````bash
 git clone [https://github.com/swaroop168/SiliScribe.git](https://github.com/swaroop168/SiliScribe.git)
@@ -49,7 +49,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 ````
 
-3. Run SiliScribe
+### 3. Run SiliScribe
 
 ````bash
 python app.py
@@ -70,11 +70,12 @@ Because SiliScribe listens for a global hotkey, captures audio, and pastes text 
 You can customize behavior directly at the top of app.py:
 
 Setting	Default	Description
-TRIGGER_KEY	keyboard.Key.alt_r	Push-to-talk hotkey (Right Option by default)
-WHISPER_MODEL	mlx-community/whisper-large-v3-mlx	Apple MLX speech-to-text model
-OLLAMA_MODEL	qwen2.5:7b	Local Ollama model used for post-processing
-USE_AI_CLEANUP	True	Toggle LLM cleanup by default (also switchable from menu bar)
-CUSTOM_VOCAB	Custom string	Comma-separated proper nouns, local terms, and tech keywords
+
+TRIGGER_KEY	: keyboard.Key.alt_r	Push-to-talk hotkey (Right Option by default)
+WHISPER_MODEL	: mlx-community/whisper-large-v3-mlx	Apple MLX speech-to-text model
+OLLAMA_MODEL : qwen2.5:7b	Local Ollama model used for post-processing
+USE_AI_CLEANUP	: True	Toggle LLM cleanup by default (also switchable from menu bar)
+CUSTOM_VOCAB	: Custom string	Comma-separated proper nouns, local terms, and tech keywords
 
 📄 License
 
