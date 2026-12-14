@@ -72,11 +72,11 @@ You can customize behavior directly at the top of app.py:
 
 | Setting	| Default	| Description |
 | :--- | :---| :--- |
-| `TRIGGER_KEY`	: | `keyboard.Key.alt_r` |	Push-to-talk hotkey (Right Option by default) |
-| `WHISPER_MODEL`	: | `mlx-community/whisper-large-v3-mlx` |	Apple MLX speech-to-text model |
-| `OLLAMA_MODEL` : | `qwen2.5:7b`	| Local Ollama model used for post-processing |
-| `USE_AI_CLEANUP` : | `True` |	Toggle LLM cleanup by default (also switchable from menu bar) |
-| `CUSTOM_VOCAB`	: | `Custom string`	| Comma-separated proper nouns, local terms, and tech keywords |
+| `TRIGGER_KEY`: | `keyboard.Key.alt_r` |	Push-to-talk hotkey (Right Option by default) |
+| `WHISPER_MODEL`: | `mlx-community/whisper-large-v3-mlx` |	Apple MLX speech-to-text model |
+| `OLLAMA_MODEL`: | `qwen2.5:7b`	| Local Ollama model used for post-processing |
+| `USE_AI_CLEANUP`: | `True` |	Toggle LLM cleanup by default (also switchable from menu bar) |
+| `CUSTOM_VOCAB`: | `Custom string`	| Comma-separated proper nouns, local terms, and tech keywords |
 
 ## 📄 License
 
