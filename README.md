@@ -78,13 +78,6 @@ You can customize behavior directly at the top of app.py:
 | `USE_AI_CLEANUP` : | `True` |	Toggle LLM cleanup by default (also switchable from menu bar) |
 | `CUSTOM_VOCAB`	: | `Custom string`	| Comma-separated proper nouns, local terms, and tech keywords |
 
-## 🗺️ Roadmap
-
-- [x] Native Apple Silicon transcription via `mlx-whisper` + local Ollama cleanup
-- [x] App-aware tone & formatting + clipboard preservation
-- [ ] **Windows & Linux Support (Coming Soon):** Cross-platform backend using `faster-whisper` (CUDA/CPU) and cross-platform window detection. *Star/Watch the repo for updates, or open a PR if you'd like to help!*
-- [ ]  One-click standalone installer / `.dmg` / `.exe`/ bundle
-
 ## 📄 License
 
 This project is licensed under the MIT License.
