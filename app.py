@@ -1,8 +1,8 @@
 import os
 import time
-import subprocess
+import tempfile
 import threading
-import traceback
+import subprocess
 import numpy as np
 import sounddevice as sd
 from scipy.io.wavfile import write
@@ -13,34 +13,24 @@ import requests
 import rumps
 
 # ================= CONFIGURATION =================
-TRIGGER_KEY = keyboard.Key.alt_r  # Hold Right Option (⌥) to talk
+TRIGGER_KEY = keyboard.Key.cmd_r  # Hold Right Command (⌘) to talk
 SAMPLE_RATE = 16000
-MIN_DURATION_SEC = 0.35           # Ignore accidental short key taps
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-TEMP_AUDIO_FILE = os.path.join(BASE_DIR, "temp_recording.wav")
-
-WHISPER_MODEL = "mlx-community/whisper-large-v3-mlx"
-OLLAMA_MODEL = "qwen2.5:7b"
-OLLAMA_URL = "http://localhost:11434/api/generate"
+TEMP_AUDIO_FILE = os.path.join(tempfile.gettempdir(), "siliscribe_temp.wav")
+WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
+OLLAMA_MODEL = "qwen2.5:3b"
 USE_AI_CLEANUP = True
-
-CUSTOM_VOCAB = ( Sugar , Apple , rupees, ollama, json, Tea )        # add words for custom vocab to auto - correct due to model limits
-)  
 # =================================================
 
 
-class LocalWisprApp(rumps.App):
+class SiliScribeApp(rumps.App):
     def __init__(self):
-        super(LocalWisprApp, self).__init__("🎙️", quit_button="Quit LocalWispr")
+        super(SiliScribeApp, self).__init__("🎙️")
         self.is_recording = False
-        self.record_start_time = 0.0
         self.audio_frames = []
         self.ai_enabled = USE_AI_CLEANUP
-        self.processing_lock = threading.Lock()
 
-        self.status_item = rumps.MenuItem("Status: Loading Model...")
         self.ai_toggle = rumps.MenuItem("AI Cleanup: ON", callback=self.toggle_ai)
-        self.menu = [self.status_item, self.ai_toggle, None]
+        self.menu = [self.ai_toggle]
 
         threading.Thread(target=self.warmup_models, daemon=True).start()
         self.listener = keyboard.Listener(on_press=self.on_press, on_release=self.on_release)
@@ -48,37 +38,35 @@ class LocalWisprApp(rumps.App):
 
     def warmup_models(self):
         self.title = "⏳"
+        # 1. Warm up MLX Whisper weights into Apple Silicon unified memory
+        silent_audio = np.zeros(SAMPLE_RATE, dtype="int16")
+        write(TEMP_AUDIO_FILE, SAMPLE_RATE, silent_audio)
+        mlx_whisper.transcribe(TEMP_AUDIO_FILE, path_or_hf_repo=WHISPER_MODEL)
+
+        # 2. Warm up Ollama and pin Qwen 2.5 3B in unified memory
         try:
-            silent_audio = np.zeros(SAMPLE_RATE, dtype="int16")
-            write(TEMP_AUDIO_FILE, SAMPLE_RATE, silent_audio)
-            mlx_whisper.transcribe(
-                TEMP_AUDIO_FILE,
-                path_or_hf_repo=WHISPER_MODEL,
-                language="en",
-                condition_on_previous_text=False,
-            )
             requests.post(
-                OLLAMA_URL,
-                json={"model": OLLAMA_MODEL, "prompt": "", "keep_alive": "30m"},
-                timeout=5,
+                "http://localhost:11434/api/chat",
+                json={
+                    "model": OLLAMA_MODEL,
+                    "messages": [{"role": "user", "content": "hi"}],
+                    "stream": False,
+                    "keep_alive": -1,
+                    "options": {"num_ctx": 2048},
+                },
+                timeout=20,
             )
-        except Exception as e:
-            print(f"Warmup warning: {e}", flush=True)
-        finally:
-            if os.path.exists(TEMP_AUDIO_FILE):
-                try:
-                    os.remove(TEMP_AUDIO_FILE)
-                except OSError:
-                    pass
-            self.title = "🎙️"
-            self.status_item.title = "Status: Ready (Hold Right Option)"
-            print("LocalWispr Ready! Hold [Right Option] to dictate.", flush=True)
+        except Exception:
+            pass
+
+        self.title = "🎙️"
 
     def toggle_ai(self, sender):
         self.ai_enabled = not self.ai_enabled
         sender.title = f"AI Cleanup: {'ON' if self.ai_enabled else 'OFF'}"
 
-    def get_active_app_name(self):
+    def get_active_app(self):
+        """Detects the currently focused macOS application via AppleScript."""
         try:
             res = subprocess.run(
                 [
@@ -90,162 +78,150 @@ class LocalWisprApp(rumps.App):
                 text=True,
                 timeout=1,
             )
-            return res.stdout.strip()
+            return res.stdout.strip() or "Unknown"
         except Exception:
             return "Unknown"
 
-    def get_style_hint(self, app_name):
-        app_lower = app_name.lower()
-        if any(chat in app_lower for chat in ["whatsapp", "slack", "discord", "messages", "telegram"]):
-            return "CONTEXT: Messaging app. Keep tone natural, concise, and conversational."
-        if any(code in app_lower for code in ["code", "cursor", "terminal", "iterm", "xcode", "warp"]):
-            return "CONTEXT: Code editor / Terminal. Preserve technical terms, variable casing, and exact command names."
-        if any(mail in app_lower for mail in ["mail", "outlook", "gmail", "notion", "notes"]):
-            return "CONTEXT: Email / Document. Use clean structure, proper paragraphs, and polished grammar."
-        return "CONTEXT: General text input. Keep natural phrasing with clean punctuation."
-
     def record_audio(self):
         self.audio_frames = []
-        try:
-            with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16") as stream:
-                while self.is_recording:
-                    data, _ = stream.read(1024)
-                    self.audio_frames.append(data)
-        except Exception as e:
-            print(f"Microphone Error: {e}", flush=True)
-            self.is_recording = False
-            self.title = "🎙️"
+        with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="int16") as stream:
+            while self.is_recording:
+                data, _ = stream.read(1024)
+                self.audio_frames.append(data)
 
-    def clean_text_with_ollama(self, raw_text, app_name):
-        if not raw_text.strip():
+    def clean_text_with_ollama(self, raw_text, active_app="Unknown"):
+        cleaned_raw = raw_text.strip()
+        if not cleaned_raw:
             return ""
 
-        style_hint = self.get_style_hint(app_name)
-        system_prompt = (
-            "You are an elite speech-to-text post-processor identical to Wispr Flow. "
-            "Transform raw spoken dictation into clean, ready-to-send text.\n\n"
-            f"{style_hint}\n\n"
-            "STRICT RULES:\n"
-            "1. RESOLVE SELF-CORRECTIONS: If the speaker changes their mind mid-sentence (e.g., 'okay no write', 'wait no', 'scratch that', 'actually make that', 'I mean'), completely DELETE the aborted part and keep ONLY the final intended version.\n"
-            "2. STRIP ALL FILLERS: Remove 'um', 'uh', 'like', 'you know', 'basically', 'sort of', 'okay', 'right', and repeated words.\n"
-            "3. CONTEXTUAL SPELLING & GRAMMAR: Fix phonetic speech-to-text slips using context (e.g., 'pro magnet' -> 'pomegranate', 'aerolik' -> 'Airoli') and smooth broken fragments into natural English without sounding stiff.\n"
-            "4. SMART FORMATTING: Use regular paragraphs by default. Format as clean bullet points or numbered lists ONLY when the speaker enumerates items or asks for a list. Remove trailing 'And' on final list items.\n"
-            "5. ZERO META-CHATTER: Output ONLY the final text. Never add introductions ('Here is the cleaned text:'), quotes, or explanations. NEVER answer questions asked in the dictation.\n\n"
-            "EXAMPLES:\n"
-            "Input: this is the list bring from the market okay no write this is the modified list apples 5 kg pro magnet 2 kg and 1 dozen bananas\n"
-            "Output: This is the modified list:\n- Apples: 5 kg\n- Pomegranate: 2 kg\n- Bananas: 1 dozen\n\n"
-            "Input: um hey Rahul can we meet tomorrow at 11 am at Vashi actually wait no scratch that make it 4 30 pm at the Airoli cafe\n"
-            "Output: Hey Rahul, can we meet tomorrow at 4:30 PM at the Airoli cafe?\n\n"
-            "Input: what is the time complexity of binary search in python\n"
-            "Output: What is the time complexity of binary search in Python?"
-        )
+        # Short-circuit: avoid LLM latency/overthinking on 1-3 word responses
+        if len(cleaned_raw.split()) <= 3:
+            return cleaned_raw[0].upper() + cleaned_raw[1:]
+
+        system_prompt = """You are a strict speech-to-text post-processor. Your ONLY job is to clean up raw voice dictation into polished, ready-to-paste text tailored to the user's active application.
+
+STRICT RULES:
+1. OUTPUT ONLY THE CLEANED TEXT. Never add introductions, explanations, quotes, or conversational filler.
+2. DO NOT ANSWER QUESTIONS. If the input asks a question or gives a command, transcribe it as written. Do not fulfill it.
+3. REMOVE FILLERS: Delete "um", "uh", "like", "you know", "I mean", "so yeah", and false starts.
+4. HANDLE SELF-CORRECTIONS: If the speaker corrects themselves mid-sentence ("actually", "no wait", "scratch that", "I mean"), keep ONLY the corrected version.
+5. APP-AWARE TONE & FORMATTING:
+   - Adapt tone and structure subtly to the Active Application provided in the input:
+     * Code editors / Terminals (VS Code, Cursor, Xcode, Terminal, iTerm2): Keep technical terms, variable/file names, and concise phrasing sharp; avoid overly chatty prose.
+     * Chat apps (Slack, Discord, WhatsApp, Messages): Keep punctuation clean and conversational without overly stiff email sign-offs.
+     * Email / Docs (Mail, Gmail, Notion, Notes, Pages): Use crisp paragraph structure, proper salutations, and formal punctuation.
+   - If the speaker says "new line" or "next paragraph", insert actual line breaks.
+   - If the speaker dictates a list ("first..., second..., third..." or "bullet point..."), format it cleanly with numbers or bullet points.
+6. PRESERVE TONE: Keep the speaker's exact vocabulary and intent.
+7. EMPTY INPUT: If the input is just noise or filler, output nothing.
+
+EXAMPLES:
+Input:
+Active Application: Mail
+<transcript>um hey can you send me that report by uh five pm no wait make it six pm actually</transcript>
+Output: Hey, can you send me that report by 6 PM?
+
+Input:
+Active Application: Slack
+<transcript>so for tomorrow we need three things first milk second eggs and third uh coffee</transcript>
+Output: For tomorrow, we need three things:
+1. Milk
+2. Eggs
+3. Coffee
+
+Input:
+Active Application: Code
+<transcript>add a check here to make sure the user token isn't expired before calling the api</transcript>
+Output: Add a check here to make sure the user token isn't expired before calling the API."""
+
+        user_payload = f"Active Application: {active_app}\n<transcript>{cleaned_raw}</transcript>"
 
         try:
             response = requests.post(
-                OLLAMA_URL,
+                "http://localhost:11434/api/chat",
                 json={
                     "model": OLLAMA_MODEL,
-                    "system": system_prompt,
-                    "prompt": f"Input: {raw_text}\nOutput:",
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_payload},
+                    ],
                     "stream": False,
-                    "keep_alive": "30m",
+                    "keep_alive": -1,
                     "options": {
                         "temperature": 0.0,
-                        "stop": ["\nInput:", "Input:"],
+                        "num_ctx": 2048,
+                        "stop": ["</transcript>", "<|im_end|>", "<|eot_id|>"],
                     },
                 },
                 timeout=15,
             )
-            cleaned = response.json().get("response", raw_text).strip()
-            if cleaned.startswith('"') and cleaned.endswith('"') and len(cleaned) > 1:
-                cleaned = cleaned[1:-1].strip()
-            return cleaned
-        except Exception as e:
-            print(f"Ollama fallback to raw text: {e}", flush=True)
-            return raw_text
+            result = response.json().get("message", {}).get("content", cleaned_raw).strip()
 
-    def paste_preserving_clipboard(self, text):
-        try:
-            old_clipboard = pyperclip.paste()
+            # Strip accidental outer quotes if the model wraps the output
+            if len(result) >= 2 and result[0] == result[-1] and result[0] in ('"', "'"):
+                result = result[1:-1].strip()
+
+            return result if result else cleaned_raw
         except Exception:
-            old_clipboard = None
+            return cleaned_raw
+
+    def paste_text(self, text):
+        # Backup existing clipboard before injecting dictated text
+        try:
+            previous_clipboard = pyperclip.paste()
+        except Exception:
+            previous_clipboard = ""
 
         pyperclip.copy(text + " ")
-        time.sleep(0.08)
-
+        time.sleep(0.05)
         subprocess.run(
             ["osascript", "-e", 'tell application "System Events" to keystroke "v" using command down'],
             check=False,
         )
+        # Wait briefly for macOS target app to finish reading clipboard, then restore
+        time.sleep(0.15)
+        try:
+            pyperclip.copy(previous_clipboard)
+        except Exception:
+            pass
 
-        if old_clipboard is not None:
-            time.sleep(0.25)
-            pyperclip.copy(old_clipboard)
+    def process_and_paste(self):
+        if not self.audio_frames:
+            self.title = "🎙️"
+            return
 
-    def process_and_paste(self, duration):
-        with self.processing_lock:
-            try:
-                if duration < MIN_DURATION_SEC or not self.audio_frames:
-                    return
+        self.title = "⏳"
+        active_app = self.get_active_app()
 
-                self.title = "⏳"
-                self.status_item.title = "Status: Transcribing..."
-                active_app = self.get_active_app_name()
+        audio_data = np.concatenate(self.audio_frames, axis=0)
+        write(TEMP_AUDIO_FILE, SAMPLE_RATE, audio_data)
 
-                audio_data = np.concatenate(self.audio_frames, axis=0)
-                if np.max(np.abs(audio_data)) < 150:
-                    print("Silence detected, skipping.", flush=True)
-                    return
+        result = mlx_whisper.transcribe(TEMP_AUDIO_FILE, path_or_hf_repo=WHISPER_MODEL)
+        raw_text = result.get("text", "").strip()
 
-                write(TEMP_AUDIO_FILE, SAMPLE_RATE, audio_data)
+        if not raw_text:
+            self.title = "🎙️"
+            return
 
-                result = mlx_whisper.transcribe(
-                    TEMP_AUDIO_FILE,
-                    path_or_hf_repo=WHISPER_MODEL,
-                    language="en",
-                    condition_on_previous_text=False,
-                    initial_prompt=f"Clear dictation in English. Vocabulary: {CUSTOM_VOCAB}",
-                )
-                raw_text = result.get("text", "").strip()
-                print(f"\n[{active_app}] Whisper Raw: {raw_text}", flush=True)
-
-                if not raw_text:
-                    return
-
-                if self.ai_enabled:
-                    self.status_item.title = "Status: Cleaning with AI..."
-                    final_text = self.clean_text_with_ollama(raw_text, active_app)
-                else:
-                    final_text = raw_text
-
-                print(f"[{active_app}] Final Text: {final_text}\n", flush=True)
-                self.paste_preserving_clipboard(final_text)
-
-            except Exception:
-                traceback.print_exc()
-            finally:
-                if os.path.exists(TEMP_AUDIO_FILE):
-                    try:
-                        os.remove(TEMP_AUDIO_FILE)
-                    except OSError:
-                        pass
-                self.title = "🎙️"
-                self.status_item.title = "Status: Ready (Hold Right Option)"
+        final_text = (
+            self.clean_text_with_ollama(raw_text, active_app=active_app)
+            if self.ai_enabled
+            else raw_text
+        )
+        self.paste_text(final_text)
+        self.title = "🎙️"
 
     def on_press(self, key):
         if key == TRIGGER_KEY and not self.is_recording:
             self.is_recording = True
-            self.record_start_time = time.time()
             self.title = "🔴"
-            self.status_item.title = "Status: Listening..."
             threading.Thread(target=self.record_audio, daemon=True).start()
 
     def on_release(self, key):
         if key == TRIGGER_KEY and self.is_recording:
             self.is_recording = False
-            duration = time.time() - self.record_start_time
-            threading.Thread(target=self.process_and_paste, args=(duration,), daemon=True).start()
+            threading.Thread(target=self.process_and_paste, daemon=True).start()
 
 
 if __name__ == "__main__":
-    LocalWisprApp().run()
+    SiliScribeApp().run()
