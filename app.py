@@ -24,11 +24,8 @@ OLLAMA_MODEL = "qwen2.5:7b"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 USE_AI_CLEANUP = True
 
-CUSTOM_VOCAB = (
-    "Swaroop, Airoli, Vashi, Navi Mumbai, Thane, Mumbai, Pune, "
-    "rupees, lakhs, crores, pomegranate, Alphonso, "
-    "GitHub, Python, VS Code, API, JSON, Nginx, MLX, Ollama."
-)
+CUSTOM_VOCAB = ( Sugar , Apple , rupees, ollama, json, Tea )        # add words for custom vocab to auto - correct due to model limits
+)  
 # =================================================
 
 
