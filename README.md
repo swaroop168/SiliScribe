@@ -1,6 +1,6 @@
 # SiliScribe 🎙️
 
-A 100% private, on-device voice dictation utility for macOS Apple Silicon. Powered by Apple MLX-Whisper and Ollama, SiliScribe gives you push-to-talk speech-to-text, intelligent filler removal, and app-aware formatting—with zero cloud dependencies and zero API costs.
+A 100% private, on-device voice dictation utility alternative to wispr flow and willow voice for macOS Apple Silicon. Powered by Apple MLX-Whisper and Ollama, SiliScribe gives you push-to-talk speech-to-text, intelligent filler removal, and app-aware formatting—with zero cloud dependencies and zero API costs.
 
 [![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-black?logo=apple)](https://apple.com/os/macos/)
 [![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)](https://python.org/)
@@ -57,7 +57,7 @@ python app.py
 
 Note: On the very first launch, mlx-whisper will download the Whisper model (~3 GB) while showing ⏳ in the menu bar. Once ready, the icon switches to 🎙️.
 
-🔐 Required macOS Permissions
+## 🔐 Required macOS Permissions
 
 Because SiliScribe listens for a global hotkey, captures audio, and pastes text into active apps, grant the following permissions in System Settings > Privacy & Security to your Terminal (or Python binary):
 
@@ -66,18 +66,25 @@ Because SiliScribe listens for a global hotkey, captures audio, and pastes text 
 3. Accessibility — to paste the transcribed text into the active window via System Events.
 (Note : On Golden Gate Accessibility option is renamed as "Device Control and Data Access")
 
-⚙️ Configuration
+## ⚙️ Configuration
 
 You can customize behavior directly at the top of app.py:
 
-Setting	Default	Description
+| Setting	| Default	| Description |
+| :--- | :---| :--- |
+| `TRIGGER_KEY`	: | `keyboard.Key.alt_r` |	Push-to-talk hotkey (Right Option by default) |
+| `WHISPER_MODEL`	: | `mlx-community/whisper-large-v3-mlx` |	Apple MLX speech-to-text model |
+| `OLLAMA_MODEL` : | `qwen2.5:7b`	| Local Ollama model used for post-processing |
+| `USE_AI_CLEANUP` : | `True` |	Toggle LLM cleanup by default (also switchable from menu bar) |
+| `CUSTOM_VOCAB`	: | `Custom string`	| Comma-separated proper nouns, local terms, and tech keywords |
 
-TRIGGER_KEY	: keyboard.Key.alt_r	Push-to-talk hotkey (Right Option by default)
-WHISPER_MODEL	: mlx-community/whisper-large-v3-mlx	Apple MLX speech-to-text model
-OLLAMA_MODEL : qwen2.5:7b	Local Ollama model used for post-processing
-USE_AI_CLEANUP	: True	Toggle LLM cleanup by default (also switchable from menu bar)
-CUSTOM_VOCAB	: Custom string	Comma-separated proper nouns, local terms, and tech keywords
+## 🗺️ Roadmap
 
-📄 License
+- [x] Native Apple Silicon transcription via `mlx-whisper` + local Ollama cleanup
+- [x] App-aware tone & formatting + clipboard preservation
+- [ ] **Windows & Linux Support (Coming Soon):** Cross-platform backend using `faster-whisper` (CUDA/CPU) and cross-platform window detection. *Star/Watch the repo for updates, or open a PR if you'd like to help!*
+- [ ]  One-click standalone installer / `.dmg` / `.exe`/ bundle
+
+## 📄 License
 
 This project is licensed under the MIT License.
