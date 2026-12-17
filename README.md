@@ -19,7 +19,7 @@ A 100% private, on-device voice dictation utility and open-source alternative to
 
 ## 📋 Prerequisites
 
-* **Hardware:** macOS on Apple Silicon (M1 / M2 / M3 / M4)
+* **Hardware:** macOS on Apple Silicon (M1 / M2 / M3 / M4 / M5)
 * **Python:** [Python 3.10+](https://python.org/)
 * **LLM Runtime:** [Ollama](https://ollama.com/) installed and running locally
 
