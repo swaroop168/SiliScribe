@@ -13,7 +13,7 @@ import requests
 import rumps
 
 # ================= CONFIGURATION =================
-TRIGGER_KEY = keyboard.Key.cmd_r  # Hold Right Command (⌘) to talk
+TRIGGER_KEY = keyboard.Key.option_r  # Hold Right Command (⌘) to talk
 SAMPLE_RATE = 16000
 TEMP_AUDIO_FILE = os.path.join(tempfile.gettempdir(), "siliscribe_temp.wav")
 WHISPER_MODEL = "mlx-community/whisper-large-v3-turbo"
