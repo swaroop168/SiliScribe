@@ -78,8 +78,8 @@ You can customize behavior directly at the top of app.py:
 
 🗺️ Roadmap
 
-⚬ [x] Native Apple Silicon transcription via mlx-whisper + local Ollama cleanup
-⚬ [x] App-aware tone & formatting + automatic clipboard preservation
+⚬ [X] Native Apple Silicon transcription via mlx-whisper + local Ollama cleanup
+⚬ [X] App-aware tone & formatting + automatic clipboard preservation
 ⚬ [ ] Custom Vocabulary & Screen Context: User-defined terminology dictionary and optional on-screen OCR context for accurate technical/name spelling
 ⚬ [ ] Windows & Linux Support (Coming Soon): Cross-platform backend using faster-whisper (CUDA/CPU) and cross-platform active window detection — Star/Watch the repo for updates, or open a PR to contribute!
 ⚬ [ ] One-Click Standalone Installers: Pre-packaged .dmg, .exe, and Linux release bundles
