@@ -76,13 +76,14 @@ You can customize behavior directly at the top of app.py:
 | `USE_AI_CLEANUP`: | `True` |	Toggle LLM cleanup by default (also switchable from menu bar) |
 | `CUSTOM_VOCAB`: | `Custom string`	| Comma-separated proper nouns, local terms, and tech keywords |
 
-🗺️ Roadmap
+## 🗺️ Roadmap
 
-⚬ [X] Native Apple Silicon transcription via mlx-whisper + local Ollama cleanup
-⚬ [X] App-aware tone & formatting + automatic clipboard preservation
-⚬ [ ] Custom Vocabulary & Screen Context: User-defined terminology dictionary and optional on-screen OCR context for accurate technical/name spelling
-⚬ [ ] Windows & Linux Support (Coming Soon): Cross-platform backend using faster-whisper (CUDA/CPU) and cross-platform active window detection — Star/Watch the repo for updates, or open a PR to contribute!
-⚬ [ ] One-Click Standalone Installers: Pre-packaged .dmg, .exe, and Linux release bundles
+- [x] **Native Apple Silicon Transcription:** Fast local speech-to-text via `mlx-whisper` paired with local LLM cleanup using Ollama.
+- [x] **App-Aware Formatting:** Automatic tone adjustment based on the active application, with smart clipboard preservation.
+- [ ] **Custom Vocabulary & Screen Context:** User-defined terminology dictionary and optional on-screen OCR to ensure accurate spelling of names and technical terms.
+- [ ] **Windows & Linux Support *(Coming Soon)*:** Cross-platform backend powered by `faster-whisper` (CUDA/CPU) and native active-window detection. *(Star/Watch the repo for updates, or open a PR to contribute!)*
+- [ ] **One-Click Standalone Installers:** Pre-packaged `.dmg`, `.exe`, and Linux release bundles for zero-setup installation.
+
 
 (See the SiliScribe Wiki for architecture notes and full roadmap details.)
 
