@@ -9,7 +9,7 @@ A 100% private, on-device voice dictation utility and open-source alternative to
 ## ✨ Features
 
 * **100% On-Device & Private:** Runs `whisper-large-v3-turbo` natively on Apple Silicon GPU/Neural Engine alongside a local Ollama LLM (`qwen2.5:3b`) for cleanup. Your audio and text never leave your Mac.
-* **Global Push-to-Talk:** Hold **Right Command (`⌘`)** in any app to dictate, and release to automatically paste cleaned text at your cursor.
+* **Global Push-to-Talk:** Hold **Right Option (`⌥`)** in any app to dictate, and release to automatically paste cleaned text at your cursor.
 * **Smart Self-Correction & Cleanup:** Strips filler words (`"um"`, `"uh"`, `"like"`), resolves mid-sentence changes of mind (*"meet at 3... actually make that 4:30"*), and formats spoken lists cleanly.
 * **App-Aware Context:** Automatically detects your frontmost macOS app—keeping tone conversational in chat apps (WhatsApp, Slack, Discord), preserving technical precision in editors (VS Code, Cursor, Terminal), and polishing prose in email/docs (Mail, Notion, Notes).
 * **Clipboard Preservation:** Saves and restores your existing clipboard contents automatically so dictating never overwrites what you previously copied.
@@ -70,7 +70,7 @@ You can customize behavior directly at the top of app.py:
 
 | Setting	| Default	| Description |
 | :--- | :---| :--- |
-| `TRIGGER_KEY`: | `keyboard.Key.alt_r` |	Push-to-talk hotkey (Right Option by default) |
+| `TRIGGER_KEY`: | `keyboard.Key.option_r` |	Push-to-talk hotkey (Right Option by default) |
 | `WHISPER_MODEL`: | `mlx-community/whisper-large-v3-turbo` |	Apple MLX speech-to-text model |
 | `OLLAMA_MODEL`: | `qwen2.5:3b`	| Local Ollama model used for post-processing |
 | `USE_AI_CLEANUP`: | `True` |	Toggle LLM cleanup by default (also switchable from menu bar) |
